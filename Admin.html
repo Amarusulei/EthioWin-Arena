@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EthioWin Arena - Owner Admin Panel</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Poppins', sans-serif; user-select: none; }
+        .glass-card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); border: 1px solid rgba(226, 232, 240, 0.8); }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-slate-900 via-zinc-900 to-slate-950 text-gray-100 min-h-screen pb-20">
+
+    <!-- Admin Login Screen -->
+    <div id="adminLoginContainer" class="max-w-md mx-auto p-6 mt-16 space-y-6">
+        <div class="text-center space-y-2">
+            <span class="text-4xl">🔐</span>
+            <h1 class="font-extrabold text-2xl bg-gradient-to-r from-red-500 to-orange-500 bg-clip-text text-transparent">EthioWin Admin</h1>
+            <p class="text-xs text-slate-400">Owner Portal - Password: matey</p>
+        </div>
+
+        <div class="glass-card text-slate-900 rounded-3xl p-6 shadow-2xl space-y-4">
+            <h2 class="font-bold text-sm text-slate-800">Admin Authentication</h2>
+            <input type="password" id="adminPassInput" placeholder="Enter Admin Password" class="w-full p-3 rounded-xl border text-xs bg-slate-50">
+            <button onclick="handleAdminLogin()" class="w-full py-3 bg-red-600 text-white font-bold rounded-xl text-xs shadow-md">Access Control Panel</button>
+        </div>
+    </div>
+
+    <!-- Admin Dashboard -->
+    <div id="adminDashboard" class="hidden">
+        <header class="sticky top-0 z-50 bg-slate-900/90 backdrop-blur-md border-b border-slate-800 px-4 py-3 flex justify-between items-center shadow-lg">
+            <div class="flex items-center gap-2">
+                <span class="text-2xl">🛡️</span>
+                <span class="font-bold text-xs text-red-400">Owner Command Center</span>
+            </div>
+            <button onclick="handleAdminLogout()" class="px-3 py-1 bg-rose-900/60 text-[11px] font-semibold rounded-lg text-rose-300">Lock Panel</button>
+        </header>
+
+        <main class="max-w-4xl mx-auto p-4 space-y-6">
+            <!-- Stats Overview -->
+            <div class="grid grid-cols-2 gap-4">
+                <div class="glass-card text-slate-900 rounded-3xl p-5 shadow-xl space-y-2">
+                    <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Owner Net Profit (35%)</span>
+                    <div class="text-2xl font-extrabold text-emerald-600"><span id="adminProfit">0.00</span> <span class="text-xs font-semibold">ETB</span></div>
+                </div>
+                <div class="glass-card text-slate-900 rounded-3xl p-5 shadow-xl space-y-2">
+                    <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Registered Players</span>
+                    <div id="totalPlayersCount" class="text-2xl font-extrabold text-indigo-600">0</div>
+                </div>
+            </div>
+
+            <!-- Manage Platform Accounts Section -->
+            <div class="glass-card text-slate-900 rounded-3xl p-5 shadow-xl space-y-3">
+                <h3 class="font-bold text-sm text-slate-900">⚙️ Edit Official Payment Accounts</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                    <div class="space-y-1">
+                        <label class="font-bold text-slate-700">Telebirr Phone & Name:</label>
+                        <input type="text" id="editTelePhone" class="w-full p-2 rounded-xl border bg-slate-50">
+                        <input type="text" id="editTeleName" class="w-full p-2 rounded-xl border bg-slate-50">
+                    </div>
+                    <div class="space-y-1">
+                        <label class="font-bold text-slate-700">CBE Account & Name:</label>
+                        <input type="text" id="editCbeAcc" class="w-full p-2 rounded-xl border bg-slate-50">
+                        <input type="text" id="editCbeName" class="w-full p-2 rounded-xl border bg-slate-50">
+                    </div>
+                </div>
+                <button onclick="saveAdminAccounts()" class="px-4 py-2 bg-indigo-600 text-white font-bold rounded-xl text-xs">💾 Update Payment Accounts</button>
+            </div>
+
+            <!-- Pending Deposits Review -->
+            <div class="glass-card text-slate-900 rounded-3xl p-5 shadow-xl space-y-3">
+                <h3 class="font-bold text-sm text-slate-900">📥 Pending Deposit Approvals (Min 50 Br)</h3>
+                <div id="pendingDepositsList" class="space-y-3">
+                    <div class="text-xs text-slate-500 text-center py-4">No pending deposit requests.</div>
+                </div>
+            </div>
+
+            <!-- Pending Withdrawals -->
+            <div class="glass-card text-slate-900 rounded-3xl p-5 shadow-xl space-y-3">
+                <h3 class="font-bold text-sm text-slate-900">📤 Pending Withdrawal Payouts</h3>
+                <div id="pendingWithdrawalsList" class="space-y-3">
+                    <div class="text-xs text-slate-500 text-center py-4">No pending withdrawal requests.</div>
+                </div>
+            </div>
+
+            <!-- All Registered Players -->
+            <div class="glass-card text-slate-900 rounded-3xl p-5 shadow-xl space-y-3">
+                <h3 class="font-bold text-sm text-slate-900">👥 All Registered Players</h3>
+                <div id="allUsersList" class="space-y-2 text-xs"></div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Image Modal -->
+    <div id="imageModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-4 max-w-md w-full shadow-2xl space-y-3 text-center">
+            <h3 class="font-bold text-xs text-slate-800">📸 Payment Screenshot Proof</h3>
+            <img id="modalImagePreview" src="" alt="Proof" class="w-full rounded-2xl max-h-96 object-contain border">
+            <button onclick="closeImageModal()" class="px-4 py-2 bg-slate-800 text-white font-bold rounded-xl text-xs">Close</button>
+        </div>
+    </div>
+
+    <script>
+        const ADMIN_SECRET_PASS = "matey";
+
+        if(localStorage.getItem('isAdminLoggedIn') === 'true') {
+            showAdminDashboard();
+        }
+
+        function handleAdminLogin() {
+            if(document.getElementById('adminPassInput').value === ADMIN_SECRET_PASS) {
+                localStorage.setItem('isAdminLoggedIn', 'true');
+                showAdminDashboard();
+            } else {
+                alert('❌ Incorrect Password!');
+            }
+        }
+
+        function handleAdminLogout() {
+            localStorage.removeItem('isAdminLoggedIn');
+            document.getElementById('adminDashboard').classList.add('hidden');
+            document.getElementById('adminLoginContainer').classList.remove('hidden');
+        }
+
+        function showAdminDashboard() {
+            document.getElementById('adminLoginContainer').classList.add('hidden');
+            document.getElementById('adminDashboard').classList.remove('hidden');
+            loadAdminData();
+            loadAdminAccountInputs();
+        }
+
+        function loadAdminAccountInputs() {
+            let info = JSON.parse(localStorage.getItem('adminAccounts') || JSON.stringify({
+                telePhone: '0989841258', teleName: 'Suleiman', cbeAcc: '1000659386872', cbeName: 'Amir Suleiman'
+            }));
+            document.getElementById('editTelePhone').value = info.telePhone;
+            document.getElementById('editTeleName').value = info.teleName;
+            document.getElementById('editCbeAcc').value = info.cbeAcc;
+            document.getElementById('editCbeName').value = info.cbeName;
+        }
+
+        function saveAdminAccounts() {
+            let newInfo = {
+                telePhone: document.getElementById('editTelePhone').value,
+                teleName: document.getElementById('editTeleName').value,
+                cbeAcc: document.getElementById('editCbeAcc').value,
+                cbeName: document.getElementById('editCbeName').value
+            };
+            localStorage.setItem('adminAccounts', JSON.stringify(newInfo));
+            alert('✅ Official payment accounts updated successfully!');
+        }
+
+        function loadAdminData() {
+            document.getElementById('adminProfit').innerText = parseFloat(localStorage.getItem('ownerNetProfit') || '0').toFixed(2);
+            let users = JSON.parse(localStorage.getItem('allUsers') || '[]');
+            document.getElementById('totalPlayersCount').innerText = users.length;
+
+            const usersContainer = document.getElementById('allUsersList');
+            usersContainer.innerHTML = users.length === 0 ? `<div class="text-slate-500 text-center">No players yet.</div>` : '';
+            users.forEach(u => {
+                usersContainer.innerHTML += `
+                    <div class="p-2.5 bg-slate-50 rounded-xl border flex justify-between items-center">
+                        <div><span class="font-bold">${u.name}</span> (@${u.username || 'n/a'}) - ${u.phone}</div>
+                        <div class="font-extrabold text-amber-600">${(u.balance || 0).toFixed(2)} ETB</div>
+                    </div>
+                `;
+            });
+
+            // Pending deposits and withdrawals render logic...
+            let pendingDeposits = JSON.parse(localStorage.getItem('pendingDeposits') || '[]');
+            const depContainer = document.getElementById('pendingDepositsList');
+            depContainer.innerHTML = pendingDeposits.length === 0 ? `<div class="text-xs text-slate-500 text-center">No pending deposits.</div>` : '';
+            pendingDeposits.forEach((dep, idx) => {
+                depContainer.innerHTML += `
+                    <div class="p-3 bg-slate-50 rounded-2xl border space-y-2 text-xs">
+                        <div class="flex justify-between"><strong>${dep.user}</strong> <span class="bg-amber-100 px-2 py-0.5 rounded">${dep.method}</span></div>
+                        <div>Amount: <strong class="text-emerald-600">${dep.amount} ETB</strong> | TxID: ${dep.txId}</div>
+                        <div class="flex justify-between items-center">
+                            <button onclick="viewScreenshot('${dep.img}')" class="text-indigo-600 font-bold underline">🔍 View Screenshot</button>
+                            <div class="flex gap-2">
+                                <button onclick="approveDeposit(${idx})" class="px-3 py-1 bg-emerald-600 text-white rounded-xl font-bold">Approve</button>
+                                <button onclick="rejectDeposit(${idx})" class="px-3 py-1 bg-rose-600 text-white rounded-xl font-bold">Reject</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            let pendingWithdrawals = JSON.parse(localStorage.getItem('pendingWithdrawals') || '[]');
+            const withContainer = document.getElementById('pendingWithdrawalsList');
+            withContainer.innerHTML = pendingWithdrawals.length === 0 ? `<div class="text-xs text-slate-500 text-center">No pending withdrawals.</div>` : '';
+            pendingWithdrawals.forEach((w, idx) => {
+                withContainer.innerHTML += `
+                    <div class="p-3 bg-slate-50 rounded-2xl border space-y-2 text-xs">
+                        <div class="flex justify-between"><strong>${w.user}</strong> <span class="bg-indigo-100 px-2 py-0.5 rounded">${w.method}</span></div>
+                        <div>Amount: <strong class="text-rose-600">${w.amount} ETB</strong> | Account: ${w.account}</div>
+                        <div class="flex justify-end gap-2">
+                            <button onclick="approveWithdrawal(${idx})" class="px-3 py-1 bg-emerald-600 text-white rounded-xl font-bold">Mark Paid</button>
+                            <button onclick="rejectWithdrawal(${idx})" class="px-3 py-1 bg-rose-600 text-white rounded-xl font-bold">Reject & Refund</button>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function viewScreenshot(img) {
+            document.getElementById('modalImagePreview').src = img;
+            document.getElementById('imageModal').classList.remove('hidden');
+        }
+        function closeImageModal() { document.getElementById('imageModal').classList.add('hidden'); }
+
+        function approveDeposit(idx) {
+            let pending = JSON.parse(localStorage.getItem('pendingDeposits') || '[]');
+            let dep = pending[idx];
+            let users = JSON.parse(localStorage.getItem('allUsers') || '[]');
+            let target = users.find(u => u.phone === dep.phone);
+            if(target) {
+                target.balance += parseFloat(dep.amount);
+                localStorage.setItem('allUsers', JSON.stringify(users));
+                pending.splice(idx, 1);
+                localStorage.setItem('pendingDeposits', JSON.stringify(pending));
+                loadAdminData();
+                alert('Deposit approved!');
+            }
+        }
+        function rejectDeposit(idx) {
+            let pending = JSON.parse(localStorage.getItem('pendingDeposits') || '[]');
+            pending.splice(idx, 1);
+            localStorage.setItem('pendingDeposits', JSON.stringify(pending));
+            loadAdminData();
+        }
+        function approveWithdrawal(idx) {
+            let pending = JSON.parse(localStorage.getItem('pendingWithdrawals') || '[]');
+            pending.splice(idx, 1);
+            localStorage.setItem('pendingWithdrawals', JSON.stringify(pending));
+            loadAdminData();
+            alert('Withdrawal marked as paid!');
+        }
+        function rejectWithdrawal(idx) {
+            let pending = JSON.parse(localStorage.getItem('pendingWithdrawals') || '[]');
+            let w = pending[idx];
+            let users = JSON.parse(localStorage.getItem('allUsers') || '[]');
+            let target = users.find(u => u.phone === w.phone);
+            if(target) {
+                target.balance += parseFloat(w.amount);
+                localStorage.setItem('allUsers', JSON.stringify(users));
+            }
+            pending.splice(idx, 1);
+            localStorage.setItem('pendingWithdrawals', JSON.stringify(pending));
+            loadAdminData();
+            alert('Refunded to user balance.');
+        }
+    </script>
+</body>
+</html>
