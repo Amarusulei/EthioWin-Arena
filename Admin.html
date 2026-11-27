@@ -1,257 +1,361 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="am">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>EthioWin Arena - Owner Admin Panel</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>EthioWin Arena - የባለቤት አድሚን ፓነል</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
-        body { font-family: 'Poppins', sans-serif; user-select: none; }
-        .glass-card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); border: 1px solid rgba(226, 232, 240, 0.8); }
+        body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; user-select: none; -webkit-user-select: none; }
+        .glass-card { background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(10px); border: 1px solid rgba(226, 232, 240, 0.8); }
     </style>
 </head>
 <body class="bg-gradient-to-br from-slate-900 via-zinc-900 to-slate-950 text-gray-100 min-h-screen pb-20">
 
-    <!-- Admin Login Screen -->
-    <div id="adminLoginContainer" class="max-w-md mx-auto p-6 mt-16 space-y-6">
-        <div class="text-center space-y-2">
-            <span class="text-4xl">🔐</span>
-            <h1 class="font-extrabold text-2xl bg-gradient-to-r from-red-500 to-orange-500 bg-clip-text text-transparent">EthioWin Admin</h1>
-            <p class="text-xs text-slate-400">Owner Portal - Password: matey</p>
-        </div>
-
-        <div class="glass-card text-slate-900 rounded-3xl p-6 shadow-2xl space-y-4">
-            <h2 class="font-bold text-sm text-slate-800">Admin Authentication</h2>
-            <input type="password" id="adminPassInput" placeholder="Enter Admin Password" class="w-full p-3 rounded-xl border text-xs bg-slate-50">
-            <button onclick="handleAdminLogin()" class="w-full py-3 bg-red-600 text-white font-bold rounded-xl text-xs shadow-md">Access Control Panel</button>
-        </div>
+    <!-- የመጫኛ ስክሪን -->
+    <div id="adminLoading" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-slate-950 p-6 text-center">
+        <div class="w-10 h-10 border-4 border-red-500 border-t-transparent rounded-full animate-spin mb-4"></div>
+        <p class="text-xs font-medium text-slate-300">የAdmin Telegram ID በማረጋገጥ ላይ...</p>
     </div>
 
-    <!-- Admin Dashboard -->
+    <!-- የአድሚን ዳሽቦርድ -->
     <div id="adminDashboard" class="hidden">
-        <header class="sticky top-0 z-50 bg-slate-900/90 backdrop-blur-md border-b border-slate-800 px-4 py-3 flex justify-between items-center shadow-lg">
-            <div class="flex items-center gap-2">
+        <header class="sticky top-0 z-40 bg-slate-900/90 backdrop-blur-md border-b border-slate-800 px-4 py-3 flex justify-between items-center shadow-lg">
+            <div class="flex items-center gap-2 min-w-0">
                 <span class="text-2xl">🛡️</span>
-                <span class="font-bold text-xs text-red-400">Owner Command Center</span>
+                <div class="truncate">
+                    <div class="font-bold text-xs text-red-400 truncate">የባለቤት አድሚን ማዕከል</div>
+                    <div id="adminIdBadge" class="text-[10px] text-slate-400">Admin TG ID: -</div>
+                </div>
             </div>
-            <button onclick="handleAdminLogout()" class="px-3 py-1 bg-rose-900/60 text-[11px] font-semibold rounded-lg text-rose-300">Lock Panel</button>
+            <button onclick="syncAdminData()" class="px-3 py-1 bg-indigo-600 text-white text-[11px] font-semibold rounded-lg shadow">🔄 አድስ</button>
         </header>
 
         <main class="max-w-4xl mx-auto p-4 space-y-6">
-            <!-- Stats Overview -->
+            <div id="adminBanner" class="hidden rounded-2xl p-3 text-xs font-medium border"></div>
+
+            <!-- አጠቃላይ መረጃ -->
             <div class="grid grid-cols-2 gap-4">
                 <div class="glass-card text-slate-900 rounded-3xl p-5 shadow-xl space-y-2">
-                    <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Owner Net Profit (35%)</span>
-                    <div class="text-2xl font-extrabold text-emerald-600"><span id="adminProfit">0.00</span> <span class="text-xs font-semibold">ETB</span></div>
+                    <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">ጠቅላላ የተጫዋቾች ባላንስ</span>
+                    <div class="text-2xl font-extrabold text-emerald-600"><span id="totalBalancesSum">0.00</span> <span class="text-xs font-semibold">ብር</span></div>
                 </div>
                 <div class="glass-card text-slate-900 rounded-3xl p-5 shadow-xl space-y-2">
-                    <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Registered Players</span>
+                    <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">የተመዘገቡ ተጫዋቾች</span>
                     <div id="totalPlayersCount" class="text-2xl font-extrabold text-indigo-600">0</div>
                 </div>
             </div>
 
-            <!-- Manage Platform Accounts Section -->
+            <!-- የክፍያ ሂሳቦች መቀየሪያ -->
             <div class="glass-card text-slate-900 rounded-3xl p-5 shadow-xl space-y-3">
-                <h3 class="font-bold text-sm text-slate-900">⚙️ Edit Official Payment Accounts</h3>
+                <h3 class="font-bold text-sm text-slate-900">⚙️ ይፋዊ የክፍያ ሂሳቦች (Telebirr / CBE)</h3>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
                     <div class="space-y-1">
-                        <label class="font-bold text-slate-700">Telebirr Phone & Name:</label>
+                        <label class="font-bold text-slate-700">Telebirr ስልክ እና ስም፦</label>
                         <input type="text" id="editTelePhone" class="w-full p-2 rounded-xl border bg-slate-50">
                         <input type="text" id="editTeleName" class="w-full p-2 rounded-xl border bg-slate-50">
                     </div>
                     <div class="space-y-1">
-                        <label class="font-bold text-slate-700">CBE Account & Name:</label>
+                        <label class="font-bold text-slate-700">CBE አካውንት እና ስም፦</label>
                         <input type="text" id="editCbeAcc" class="w-full p-2 rounded-xl border bg-slate-50">
                         <input type="text" id="editCbeName" class="w-full p-2 rounded-xl border bg-slate-50">
                     </div>
                 </div>
-                <button onclick="saveAdminAccounts()" class="px-4 py-2 bg-indigo-600 text-white font-bold rounded-xl text-xs">💾 Update Payment Accounts</button>
+                <button onclick="saveAdminAccounts()" class="px-4 py-2 bg-indigo-600 text-white font-bold rounded-xl text-xs shadow">💾 የክፍያ ሂሳቦችን አስቀምጥ</button>
             </div>
 
-            <!-- Pending Deposits Review -->
+            <!-- የሚጠበቁ የገቢ ጥያቄዎች -->
             <div class="glass-card text-slate-900 rounded-3xl p-5 shadow-xl space-y-3">
-                <h3 class="font-bold text-sm text-slate-900">📥 Pending Deposit Approvals (Min 50 Br)</h3>
+                <h3 class="font-bold text-sm text-slate-900">📥 የሚጠበቁ የገቢ ማረጋገጫዎች (Pending Deposits)</h3>
                 <div id="pendingDepositsList" class="space-y-3">
-                    <div class="text-xs text-slate-500 text-center py-4">No pending deposit requests.</div>
+                    <div class="text-xs text-slate-500 text-center py-4">በመጫን ላይ...</div>
                 </div>
             </div>
 
-            <!-- Pending Withdrawals -->
+            <!-- የሚጠበቁ የወጪ ጥያቄዎች -->
             <div class="glass-card text-slate-900 rounded-3xl p-5 shadow-xl space-y-3">
-                <h3 class="font-bold text-sm text-slate-900">📤 Pending Withdrawal Payouts</h3>
+                <h3 class="font-bold text-sm text-slate-900">📤 የሚጠበቁ የወጪ ክፍያዎች (Pending Withdrawals)</h3>
                 <div id="pendingWithdrawalsList" class="space-y-3">
-                    <div class="text-xs text-slate-500 text-center py-4">No pending withdrawal requests.</div>
+                    <div class="text-xs text-slate-500 text-center py-4">በመጫን ላይ...</div>
                 </div>
             </div>
 
-            <!-- All Registered Players -->
+            <!-- የተመዘገቡ ተጫዋቾች -->
             <div class="glass-card text-slate-900 rounded-3xl p-5 shadow-xl space-y-3">
-                <h3 class="font-bold text-sm text-slate-900">👥 All Registered Players</h3>
+                <h3 class="font-bold text-sm text-slate-900">👥 የተመዘገቡ ተጫዋቾች (በTelegram ID)</h3>
                 <div id="allUsersList" class="space-y-2 text-xs"></div>
             </div>
         </main>
     </div>
 
-    <!-- Image Modal -->
-    <div id="imageModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl p-4 max-w-md w-full shadow-2xl space-y-3 text-center">
-            <h3 class="font-bold text-xs text-slate-800">📸 Payment Screenshot Proof</h3>
-            <img id="modalImagePreview" src="" alt="Proof" class="w-full rounded-2xl max-h-96 object-contain border">
-            <button onclick="closeImageModal()" class="px-4 py-2 bg-slate-800 text-white font-bold rounded-xl text-xs">Close</button>
-        </div>
-    </div>
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+        import {
+            initializeFirestore,
+            doc,
+            getDoc,
+            setDoc,
+            updateDoc,
+            deleteDoc,
+            collection,
+            getDocs
+        } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
-    <script>
-        const ADMIN_SECRET_PASS = "matey";
+        // የራስዎን የTelegram numeric ID እዚህ ያስገቡ (ለምሳሌ "123456789")
+        const ADMIN_TG_ID = "YOUR_TELEGRAM_ID";
 
-        if(localStorage.getItem('isAdminLoggedIn') === 'true') {
-            showAdminDashboard();
+        // የራስዎን የFirebase መረጃ እዚህ ያስገቡ
+        const firebaseConfig = {
+            apiKey: "YOUR_FIREBASE_API_KEY",
+            authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+            projectId: "YOUR_PROJECT_ID",
+            storageBucket: "YOUR_PROJECT_ID.appspot.com",
+            messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
+            appId: "YOUR_APP_ID"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = initializeFirestore(app, {
+            experimentalForceLongPolling: true
+        });
+
+        const tg = window.Telegram?.WebApp;
+        if (tg) {
+            tg.ready();
+            tg.expand();
         }
 
-        function handleAdminLogin() {
-            if(document.getElementById('adminPassInput').value === ADMIN_SECRET_PASS) {
-                localStorage.setItem('isAdminLoggedIn', 'true');
-                showAdminDashboard();
-            } else {
-                alert('❌ Incorrect Password!');
+        function denyAccess(reasonTitle, reasonText) {
+            document.getElementById("adminLoading").classList.add("hidden");
+            document.getElementById("adminDashboard").classList.add("hidden");
+            document.body.innerHTML = `
+                <div class="min-h-screen flex items-center justify-center p-6 bg-slate-950 text-white text-center">
+                    <div class="max-w-sm w-full space-y-4 bg-slate-900 border border-rose-900/60 p-6 rounded-3xl shadow-2xl">
+                        <div class="text-4xl">🚫</div>
+                        <h2 class="text-base font-bold text-rose-400">${reasonTitle}</h2>
+                        <p class="text-xs text-slate-300 leading-relaxed">${reasonText}</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        function verifyStrictAdminTelegram() {
+            if (!tg || tg.platform === "unknown") {
+                return null;
+            }
+            const tgUser = tg.initDataUnsafe?.user;
+            if (!tgUser || !tgUser.id) {
+                return null;
+            }
+            const callerId = String(tgUser.id).trim();
+            if (!ADMIN_TG_ID || ADMIN_TG_ID === "YOUR_TELEGRAM_ID" || callerId !== String(ADMIN_TG_ID).trim()) {
+                return { unauthorized: true, callerId };
+            }
+            return {
+                unauthorized: false,
+                tgId: callerId,
+                name: [tgUser.first_name, tgUser.last_name].filter(Boolean).join(" ").trim() || "Admin"
+            };
+        }
+
+        function showAdminBanner(message) {
+            const banner = document.getElementById("adminBanner");
+            banner.className = "rounded-2xl p-3 text-xs font-medium border bg-rose-950/70 border-rose-600/50 text-rose-200";
+            banner.textContent = message;
+        }
+
+        async function initAdminPanel() {
+            const check = verifyStrictAdminTelegram();
+            if (!check) {
+                denyAccess(
+                    "Telegram Mini App ብቻ",
+                    "ይህ የአድሚን ፓነል የሚከፈተው በTelegram Mini App ውስጥ ብቻ ነው።"
+                );
+                return;
+            }
+            if (check.unauthorized) {
+                denyAccess(
+                    "የተከለከለ መዳረሻ (Unauthorized)",
+                    `ይህ የአድሚን ፓነል ለተፈቀደለት የTelegram መለያ ብቻ የተቆለፈ ነው። የእርስዎ ID (${check.callerId}) አልተፈቀደም።`
+                );
+                return;
+            }
+
+            document.getElementById("adminLoading").classList.add("hidden");
+            document.getElementById("adminDashboard").classList.remove("hidden");
+            document.getElementById("adminIdBadge").innerText = `Admin TG ID: ${check.tgId} • የተቆለፈ`;
+
+            await loadAdminAccountsConfig();
+            await window.syncAdminData();
+        }
+
+        async function loadAdminAccountsConfig() {
+            try {
+                const snap = await getDoc(doc(db, "config", "paymentAccounts"));
+                const info = snap.exists()
+                    ? snap.data()
+                    : { telePhone: "0989841258", teleName: "Suleiman", cbeAcc: "1000659386872", cbeName: "Amir Suleiman" };
+
+                document.getElementById("editTelePhone").value = info.telePhone || "";
+                document.getElementById("editTeleName").value = info.teleName || "";
+                document.getElementById("editCbeAcc").value = info.cbeAcc || "";
+                document.getElementById("editCbeName").value = info.cbeName || "";
+            } catch (err) {
+                showAdminBanner(`የክፍያ ሂሳብ ማምጣት አልተቻለም፦ ${err.message}`);
             }
         }
 
-        function handleAdminLogout() {
-            localStorage.removeItem('isAdminLoggedIn');
-            document.getElementById('adminDashboard').classList.add('hidden');
-            document.getElementById('adminLoginContainer').classList.remove('hidden');
-        }
+        window.saveAdminAccounts = async function() {
+            if (!verifyStrictAdminTelegram() || verifyStrictAdminTelegram().unauthorized) return;
+            try {
+                await setDoc(doc(db, "config", "paymentAccounts"), {
+                    telePhone: document.getElementById("editTelePhone").value.trim(),
+                    teleName: document.getElementById("editTeleName").value.trim(),
+                    cbeAcc: document.getElementById("editCbeAcc").value.trim(),
+                    cbeName: document.getElementById("editCbeName").value.trim(),
+                    updatedAt: new Date().toISOString()
+                });
+                alert("✅ የክፍያ ሂሳቦች በFirestore ላይ ተቀምጠዋል!");
+            } catch (err) {
+                alert(`❌ ማስቀመጥ አልተቻለም፦ ${err.message}`);
+            }
+        };
 
-        function showAdminDashboard() {
-            document.getElementById('adminLoginContainer').classList.add('hidden');
-            document.getElementById('adminDashboard').classList.remove('hidden');
-            loadAdminData();
-            loadAdminAccountInputs();
-        }
+        window.syncAdminData = async function() {
+            const check = verifyStrictAdminTelegram();
+            if (!check || check.unauthorized) return;
 
-        function loadAdminAccountInputs() {
-            let info = JSON.parse(localStorage.getItem('adminAccounts') || JSON.stringify({
-                telePhone: '0989841258', teleName: 'Suleiman', cbeAcc: '1000659386872', cbeName: 'Amir Suleiman'
-            }));
-            document.getElementById('editTelePhone').value = info.telePhone;
-            document.getElementById('editTeleName').value = info.teleName;
-            document.getElementById('editCbeAcc').value = info.cbeAcc;
-            document.getElementById('editCbeName').value = info.cbeName;
-        }
+            try {
+                const [usersSnap, depSnap, withSnap] = await Promise.all([
+                    getDocs(collection(db, "users")),
+                    getDocs(collection(db, "pendingDeposits")),
+                    getDocs(collection(db, "pendingWithdrawals"))
+                ]);
 
-        function saveAdminAccounts() {
-            let newInfo = {
-                telePhone: document.getElementById('editTelePhone').value,
-                teleName: document.getElementById('editTeleName').value,
-                cbeAcc: document.getElementById('editCbeAcc').value,
-                cbeName: document.getElementById('editCbeName').value
-            };
-            localStorage.setItem('adminAccounts', JSON.stringify(newInfo));
-            alert('✅ Official payment accounts updated successfully!');
-        }
+                let totalBalance = 0;
+                let usersHtml = "";
+                usersSnap.forEach((d) => {
+                    const u = d.data();
+                    const bal = Number(u.balance || 0);
+                    totalBalance += bal;
+                    usersHtml += `
+                        <div class="p-2.5 bg-slate-50 rounded-xl border flex justify-between items-center">
+                            <div><span class="font-bold">${u.name || "Player"}</span> (@${u.username || "user"}) • <span class="text-slate-500">TG: ${u.tgId || d.id}</span></div>
+                            <div class="font-extrabold text-amber-600">${bal.toFixed(2)} ብር</div>
+                        </div>
+                    `;
+                });
 
-        function loadAdminData() {
-            document.getElementById('adminProfit').innerText = parseFloat(localStorage.getItem('ownerNetProfit') || '0').toFixed(2);
-            let users = JSON.parse(localStorage.getItem('allUsers') || '[]');
-            document.getElementById('totalPlayersCount').innerText = users.length;
+                document.getElementById("totalPlayersCount").innerText = String(usersSnap.size);
+                document.getElementById("totalBalancesSum").innerText = totalBalance.toFixed(2);
+                document.getElementById("allUsersList").innerHTML = usersHtml || `<div class="text-slate-500 text-center">ተጫዋቾች የሉም።</div>`;
 
-            const usersContainer = document.getElementById('allUsersList');
-            usersContainer.innerHTML = users.length === 0 ? `<div class="text-slate-500 text-center">No players yet.</div>` : '';
-            users.forEach(u => {
-                usersContainer.innerHTML += `
-                    <div class="p-2.5 bg-slate-50 rounded-xl border flex justify-between items-center">
-                        <div><span class="font-bold">${u.name}</span> (@${u.username || 'n/a'}) - ${u.phone}</div>
-                        <div class="font-extrabold text-amber-600">${(u.balance || 0).toFixed(2)} ETB</div>
-                    </div>
-                `;
-            });
-
-            // Pending deposits and withdrawals render logic...
-            let pendingDeposits = JSON.parse(localStorage.getItem('pendingDeposits') || '[]');
-            const depContainer = document.getElementById('pendingDepositsList');
-            depContainer.innerHTML = pendingDeposits.length === 0 ? `<div class="text-xs text-slate-500 text-center">No pending deposits.</div>` : '';
-            pendingDeposits.forEach((dep, idx) => {
-                depContainer.innerHTML += `
-                    <div class="p-3 bg-slate-50 rounded-2xl border space-y-2 text-xs">
-                        <div class="flex justify-between"><strong>${dep.user}</strong> <span class="bg-amber-100 px-2 py-0.5 rounded">${dep.method}</span></div>
-                        <div>Amount: <strong class="text-emerald-600">${dep.amount} ETB</strong> | TxID: ${dep.txId}</div>
-                        <div class="flex justify-between items-center">
-                            <button onclick="viewScreenshot('${dep.img}')" class="text-indigo-600 font-bold underline">🔍 View Screenshot</button>
-                            <div class="flex gap-2">
-                                <button onclick="approveDeposit(${idx})" class="px-3 py-1 bg-emerald-600 text-white rounded-xl font-bold">Approve</button>
-                                <button onclick="rejectDeposit(${idx})" class="px-3 py-1 bg-rose-600 text-white rounded-xl font-bold">Reject</button>
+                const depContainer = document.getElementById("pendingDepositsList");
+                let depHtml = "";
+                depSnap.forEach((d) => {
+                    const dep = d.data();
+                    const targetDocId = dep.userDocId || `tg_${dep.tgId}`;
+                    depHtml += `
+                        <div class="p-3 bg-slate-50 rounded-2xl border space-y-2 text-xs">
+                            <div class="flex justify-between"><strong>${dep.user || targetDocId}</strong> <span class="bg-amber-100 px-2 py-0.5 rounded">${dep.method}</span></div>
+                            <div>መጠን፦ <strong class="text-emerald-600">${Number(dep.amount || 0)} ብር</strong> | TxID፦ ${dep.txId || "-"}</div>
+                            <div class="flex justify-end gap-2">
+                                <button onclick="approveDeposit('${d.id}', '${targetDocId}', ${Number(dep.amount || 0)})" class="px-3 py-1 bg-emerald-600 text-white rounded-xl font-bold">አጽድቅ (Approve)</button>
+                                <button onclick="rejectDeposit('${d.id}')" class="px-3 py-1 bg-rose-600 text-white rounded-xl font-bold">ሰርዝ (Reject)</button>
                             </div>
                         </div>
-                    </div>
-                `;
-            });
+                    `;
+                });
+                depContainer.innerHTML = depHtml || `<div class="text-xs text-slate-500 text-center">የሚጠበቅ የገቢ ጥያቄ የለም።</div>`;
 
-            let pendingWithdrawals = JSON.parse(localStorage.getItem('pendingWithdrawals') || '[]');
-            const withContainer = document.getElementById('pendingWithdrawalsList');
-            withContainer.innerHTML = pendingWithdrawals.length === 0 ? `<div class="text-xs text-slate-500 text-center">No pending withdrawals.</div>` : '';
-            pendingWithdrawals.forEach((w, idx) => {
-                withContainer.innerHTML += `
-                    <div class="p-3 bg-slate-50 rounded-2xl border space-y-2 text-xs">
-                        <div class="flex justify-between"><strong>${w.user}</strong> <span class="bg-indigo-100 px-2 py-0.5 rounded">${w.method}</span></div>
-                        <div>Amount: <strong class="text-rose-600">${w.amount} ETB</strong> | Account: ${w.account}</div>
-                        <div class="flex justify-end gap-2">
-                            <button onclick="approveWithdrawal(${idx})" class="px-3 py-1 bg-emerald-600 text-white rounded-xl font-bold">Mark Paid</button>
-                            <button onclick="rejectWithdrawal(${idx})" class="px-3 py-1 bg-rose-600 text-white rounded-xl font-bold">Reject & Refund</button>
+                const withContainer = document.getElementById("pendingWithdrawalsList");
+                let withHtml = "";
+                withSnap.forEach((d) => {
+                    const w = d.data();
+                    const targetDocId = w.userDocId || `tg_${w.tgId}`;
+                    withHtml += `
+                        <div class="p-3 bg-slate-50 rounded-2xl border space-y-2 text-xs">
+                            <div class="flex justify-between"><strong>${w.user || targetDocId}</strong> <span class="bg-indigo-100 px-2 py-0.5 rounded">${w.method}</span></div>
+                            <div>መጠን፦ <strong class="text-rose-600">${Number(w.amount || 0)} ብር</strong> | ሂሳብ፦ ${w.account || "-"}</div>
+                            <div class="flex justify-end gap-2">
+                                <button onclick="approveWithdrawal('${d.id}')" class="px-3 py-1 bg-emerald-600 text-white rounded-xl font-bold">ተከፍሏል (Mark Paid)</button>
+                                <button onclick="rejectWithdrawal('${d.id}', '${targetDocId}', ${Number(w.amount || 0)})" class="px-3 py-1 bg-rose-600 text-white rounded-xl font-bold">መልስ (Reject & Refund)</button>
+                            </div>
                         </div>
-                    </div>
-                `;
-            });
-        }
-
-        function viewScreenshot(img) {
-            document.getElementById('modalImagePreview').src = img;
-            document.getElementById('imageModal').classList.remove('hidden');
-        }
-        function closeImageModal() { document.getElementById('imageModal').classList.add('hidden'); }
-
-        function approveDeposit(idx) {
-            let pending = JSON.parse(localStorage.getItem('pendingDeposits') || '[]');
-            let dep = pending[idx];
-            let users = JSON.parse(localStorage.getItem('allUsers') || '[]');
-            let target = users.find(u => u.phone === dep.phone);
-            if(target) {
-                target.balance += parseFloat(dep.amount);
-                localStorage.setItem('allUsers', JSON.stringify(users));
-                pending.splice(idx, 1);
-                localStorage.setItem('pendingDeposits', JSON.stringify(pending));
-                loadAdminData();
-                alert('Deposit approved!');
+                    `;
+                });
+                withContainer.innerHTML = withHtml || `<div class="text-xs text-slate-500 text-center">የሚጠበቅ የወጪ ጥያቄ የለም።</div>`;
+            } catch (err) {
+                showAdminBanner(`የFirestore ዳታ ማምጣት አልተቻለም፦ ${err.message || "Client is offline"}`);
             }
-        }
-        function rejectDeposit(idx) {
-            let pending = JSON.parse(localStorage.getItem('pendingDeposits') || '[]');
-            pending.splice(idx, 1);
-            localStorage.setItem('pendingDeposits', JSON.stringify(pending));
-            loadAdminData();
-        }
-        function approveWithdrawal(idx) {
-            let pending = JSON.parse(localStorage.getItem('pendingWithdrawals') || '[]');
-            pending.splice(idx, 1);
-            localStorage.setItem('pendingWithdrawals', JSON.stringify(pending));
-            loadAdminData();
-            alert('Withdrawal marked as paid!');
-        }
-        function rejectWithdrawal(idx) {
-            let pending = JSON.parse(localStorage.getItem('pendingWithdrawals') || '[]');
-            let w = pending[idx];
-            let users = JSON.parse(localStorage.getItem('allUsers') || '[]');
-            let target = users.find(u => u.phone === w.phone);
-            if(target) {
-                target.balance += parseFloat(w.amount);
-                localStorage.setItem('allUsers', JSON.stringify(users));
+        };
+
+        window.approveDeposit = async function(reqId, targetDocId, amount) {
+            if (!verifyStrictAdminTelegram() || verifyStrictAdminTelegram().unauthorized) return;
+            try {
+                const userRef = doc(db, "users", targetDocId);
+                const snap = await getDoc(userRef);
+                if (snap.exists()) {
+                    const currentBal = Number(snap.data().balance || 0);
+                    const nextHistory = [`የ${amount} ብር የገቢ ጥያቄዎ ጸድቆ ወደ ባላንስዎ ገብቷል`, ...(snap.data().history || [])];
+                    await updateDoc(userRef, {
+                        balance: currentBal + Number(amount || 0),
+                        history: nextHistory
+                    });
+                }
+                await deleteDoc(doc(db, "pendingDeposits", reqId));
+                await window.syncAdminData();
+                alert("✅ ገቢው ጸድቆ ወደ ተጠቃሚው ባላንስ ተጨምሯል!");
+            } catch (err) {
+                alert(`❌ ማጽደቅ አልተቻለም፦ ${err.message}`);
             }
-            pending.splice(idx, 1);
-            localStorage.setItem('pendingWithdrawals', JSON.stringify(pending));
-            loadAdminData();
-            alert('Refunded to user balance.');
-        }
+        };
+
+        window.rejectDeposit = async function(reqId) {
+            if (!verifyStrictAdminTelegram() || verifyStrictAdminTelegram().unauthorized) return;
+            try {
+                await deleteDoc(doc(db, "pendingDeposits", reqId));
+                await window.syncAdminData();
+                alert("🗑️ የገቢ ጥያቄው ተሰርዟል።");
+            } catch (err) {
+                alert(`❌ መሰረዝ አልተቻለም፦ ${err.message}`);
+            }
+        };
+
+        window.approveWithdrawal = async function(reqId) {
+            if (!verifyStrictAdminTelegram() || verifyStrictAdminTelegram().unauthorized) return;
+            try {
+                await deleteDoc(doc(db, "pendingWithdrawals", reqId));
+                await window.syncAdminData();
+                alert("✅ ወጪው እንደተከፈለ ተመዝግቧል።");
+            } catch (err) {
+                alert(`❌ ማዘመን አልተቻለም፦ ${err.message}`);
+            }
+        };
+
+        window.rejectWithdrawal = async function(reqId, targetDocId, amount) {
+            if (!verifyStrictAdminTelegram() || verifyStrictAdminTelegram().unauthorized) return;
+            try {
+                const userRef = doc(db, "users", targetDocId);
+                const snap = await getDoc(userRef);
+                if (snap.exists()) {
+                    const currentBal = Number(snap.data().balance || 0);
+                    const nextHistory = [`የ${amount} ብር የወጪ ጥያቄ ስለተሰረዘ ወደ ባላንስዎ ተመልሷል`, ...(snap.data().history || [])];
+                    await updateDoc(userRef, {
+                        balance: currentBal + Number(amount || 0),
+                        history: nextHistory
+                    });
+                }
+                await deleteDoc(doc(db, "pendingWithdrawals", reqId));
+                await window.syncAdminData();
+                alert("↩️ ገንዘቡ ወደ ተጠቃሚው ባላንስ ተመልሷል።");
+            } catch (err) {
+                alert(`❌ መመለስ አልተቻለም፦ ${err.message}`);
+            }
+        };
+
+        initAdminPanel();
     </script>
 </body>
 </html>
