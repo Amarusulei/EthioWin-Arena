@@ -25,18 +25,29 @@
 </head>
 <body class="bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-gray-100 min-h-screen pb-20">
 
+    <!-- Invisible reCAPTCHA container for Firebase Phone Auth -->
+    <div id="recaptcha-container"></div>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-[100] hidden flex items-center justify-center">
+        <div class="text-center space-y-2">
+            <div class="w-10 h-10 border-4 border-amber-400 border-t-transparent rounded-full animate-spin mx-auto"></div>
+            <p id="loadingText" class="text-xs font-bold text-amber-400">Connecting to Firebase...</p>
+        </div>
+    </div>
+
     <!-- Auth Container -->
     <div id="authContainer" class="max-w-md mx-auto p-6 mt-10 space-y-6">
         <div class="text-center space-y-2">
             <span class="text-4xl">🎱</span>
             <h1 class="font-extrabold text-2xl bg-gradient-to-r from-amber-400 to-orange-500 bg-clip-text text-transparent">EthioWin Arena</h1>
-            <p class="text-xs text-slate-400">Ultimate Edition - Live Bingo & Rewards</p>
+            <p class="text-xs text-slate-400">Ultimate Edition - Verified Phone OTP & Cloud Sync</p>
         </div>
 
         <!-- Login Form -->
         <div id="loginForm" class="glass-card text-slate-900 rounded-3xl p-6 shadow-2xl space-y-4">
             <h2 class="font-bold text-sm text-slate-800">🔐 Login to Your Account</h2>
-            <input type="text" id="loginUser" placeholder="Username or Phone Number" class="w-full p-3 rounded-xl border text-xs bg-slate-50">
+            <input type="text" id="loginUser" placeholder="Username or Phone Number (e.g. 0912345678)" class="w-full p-3 rounded-xl border text-xs bg-slate-50">
             <input type="password" id="loginPass" placeholder="Password" class="w-full p-3 rounded-xl border text-xs bg-slate-50">
             <button onclick="handleLogin()" class="w-full py-3 bg-amber-500 text-slate-950 font-bold rounded-xl text-xs shadow-md">Login</button>
             <div class="flex justify-between text-xs text-slate-600 pt-2">
@@ -47,13 +58,25 @@
 
         <!-- Register Form -->
         <div id="registerForm" class="glass-card text-slate-900 rounded-3xl p-6 shadow-2xl space-y-4 hidden">
-            <h2 class="font-bold text-sm text-slate-800">📝 Create New Account</h2>
-            <input type="text" id="regName" placeholder="Full Name" class="w-full p-3 rounded-xl border text-xs bg-slate-50">
-            <input type="text" id="regUsername" placeholder="Create Username (e.g. abebe12)" class="w-full p-3 rounded-xl border text-xs bg-slate-50">
-            <input type="text" id="regPhone" placeholder="Phone Number (e.g. 0912345678)" class="w-full p-3 rounded-xl border text-xs bg-slate-50">
-            <input type="password" id="regPass" placeholder="Create Password" class="w-full p-3 rounded-xl border text-xs bg-slate-50">
-            <input type="text" id="regRef" placeholder="Referral Username (Optional)" class="w-full p-3 rounded-xl border text-xs bg-slate-50">
-            <button onclick="handleRegister()" class="w-full py-3 bg-emerald-600 text-white font-bold rounded-xl text-xs shadow-md">Register & Get 10 Br Bonus 🚀</button>
+            <h2 class="font-bold text-sm text-slate-800">📝 Create New Account (Phone OTP)</h2>
+
+            <div id="regStep1Fields" class="space-y-3">
+                <input type="text" id="regName" placeholder="Full Name" class="w-full p-3 rounded-xl border text-xs bg-slate-50">
+                <input type="text" id="regUsername" placeholder="Create Username (e.g. abebe12)" class="w-full p-3 rounded-xl border text-xs bg-slate-50">
+                <input type="text" id="regPhone" placeholder="Phone Number (e.g. 0912345678 or +251912345678)" class="w-full p-3 rounded-xl border text-xs bg-slate-50">
+                <input type="password" id="regPass" placeholder="Create Password" class="w-full p-3 rounded-xl border text-xs bg-slate-50">
+                <input type="text" id="regRef" placeholder="Referral Username (Optional)" class="w-full p-3 rounded-xl border text-xs bg-slate-50">
+                <button onclick="sendRegisterOTP()" class="w-full py-3 bg-emerald-600 text-white font-bold rounded-xl text-xs shadow-md">Send Verification Code (OTP) 📲</button>
+            </div>
+
+            <div id="regStep2OtpBox" class="space-y-3 hidden bg-emerald-50 p-4 rounded-2xl border border-emerald-200">
+                <div class="text-xs font-bold text-emerald-900">📲 Enter 6-Digit SMS Code</div>
+                <p id="regOtpTargetText" class="text-[11px] text-slate-600"></p>
+                <input type="text" id="regOtpInput" maxlength="6" placeholder="Enter 6-digit OTP (e.g. 123456)" class="w-full p-3 rounded-xl border text-xs bg-white font-mono tracking-widest text-center font-bold">
+                <button onclick="verifyRegisterOTPAndCreateAccount()" class="w-full py-3 bg-emerald-700 text-white font-bold rounded-xl text-xs shadow-md">Verify Code & Get 10 Br Bonus 🚀</button>
+                <button onclick="resetRegisterOtpFlow()" class="w-full py-2 bg-slate-200 text-slate-700 font-bold rounded-xl text-[11px]">Change Phone / Resend</button>
+            </div>
+
             <div class="text-center text-xs text-slate-600 pt-2">
                 Already have an account? <span onclick="switchAuthTab('login')" class="text-amber-600 font-bold cursor-pointer underline">Login here</span>
             </div>
@@ -61,10 +84,22 @@
 
         <!-- Forgot Password Form -->
         <div id="forgotForm" class="glass-card text-slate-900 rounded-3xl p-6 shadow-2xl space-y-4 hidden">
-            <h2 class="font-bold text-sm text-slate-800">🔄 Reset Password</h2>
-            <input type="text" id="forgotPhone" placeholder="Registered Phone Number" class="w-full p-3 rounded-xl border text-xs bg-slate-50">
-            <input type="password" id="newPass" placeholder="Enter New Password" class="w-full p-3 rounded-xl border text-xs bg-slate-50">
-            <button onclick="handlePasswordReset()" class="w-full py-3 bg-blue-600 text-white font-bold rounded-xl text-xs shadow-md">Update Password</button>
+            <h2 class="font-bold text-sm text-slate-800">🔄 Reset Password (Phone OTP)</h2>
+
+            <div id="forgotStep1Fields" class="space-y-3">
+                <input type="text" id="forgotPhone" placeholder="Registered Phone Number (e.g. 0912345678)" class="w-full p-3 rounded-xl border text-xs bg-slate-50">
+                <input type="password" id="newPass" placeholder="Enter New Password" class="w-full p-3 rounded-xl border text-xs bg-slate-50">
+                <button onclick="sendForgotPasswordOTP()" class="w-full py-3 bg-blue-600 text-white font-bold rounded-xl text-xs shadow-md">Send Reset OTP 📲</button>
+            </div>
+
+            <div id="forgotStep2OtpBox" class="space-y-3 hidden bg-blue-50 p-4 rounded-2xl border border-blue-200">
+                <div class="text-xs font-bold text-blue-900">📲 Verify Phone to Reset Password</div>
+                <p id="forgotOtpTargetText" class="text-[11px] text-slate-600"></p>
+                <input type="text" id="forgotOtpInput" maxlength="6" placeholder="Enter 6-digit OTP" class="w-full p-3 rounded-xl border text-xs bg-white font-mono tracking-widest text-center font-bold">
+                <button onclick="verifyForgotOTPAndResetPassword()" class="w-full py-3 bg-blue-700 text-white font-bold rounded-xl text-xs shadow-md">Confirm Code & Update Password</button>
+                <button onclick="resetForgotOtpFlow()" class="w-full py-2 bg-slate-200 text-slate-700 font-bold rounded-xl text-[11px]">Back / Resend</button>
+            </div>
+
             <div class="text-center text-xs text-slate-600 pt-2">
                 Remembered password? <span onclick="switchAuthTab('login')" class="text-amber-600 font-bold cursor-pointer underline">Login here</span>
             </div>
@@ -87,7 +122,7 @@
         <!-- Live Winner Ticker -->
         <div class="bg-amber-500 text-slate-950 font-bold text-xs py-1.5 overflow-hidden whitespace-nowrap shadow-inner">
             <div class="inline-block animate-ticker">
-                🔥 Welcome to EthioWin Arena! • Minimum Deposit: 50 ETB • 65% Winner Prize Pool • Invite friends via Profile to earn 10 ETB bonus! • 
+                🔥 Welcome to EthioWin Arena! • OTP Verified Accounts • Minimum Deposit: 50 ETB • 65% Winner Prize Pool • Invite friends via Profile to earn 10 ETB bonus! • 
             </div>
         </div>
 
@@ -104,8 +139,8 @@
             <!-- Wallet Card -->
             <div class="glass-card text-slate-900 rounded-3xl p-5 shadow-xl space-y-3">
                 <div class="flex justify-between items-center">
-                    <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">My Wallet Balance</span>
-                    <button onclick="refreshPlayerBalance()" class="text-[11px] bg-slate-100 text-slate-700 font-bold px-2.5 py-1 rounded-full">🔄 Sync</button>
+                    <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">My Wallet Balance (Live)</span>
+                    <span class="text-[11px] bg-emerald-100 text-emerald-700 font-bold px-2.5 py-1 rounded-full">🟢 Cloud Synced</span>
                 </div>
                 <div class="text-3xl font-extrabold text-slate-900"><span id="playerBalance">0.00</span> <span class="text-sm font-semibold text-amber-600">ETB</span></div>
                 <div class="flex gap-2 pt-1">
@@ -251,12 +286,74 @@
         </div>
     </div>
 
-    <script>
+    <!-- Firebase Auth + Firestore Integration -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+        import { 
+            getAuth, RecaptchaVerifier, signInWithPhoneNumber, signOut 
+        } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+        import { 
+            getFirestore, doc, getDoc, setDoc, updateDoc, addDoc, 
+            collection, query, where, getDocs, onSnapshot, orderBy, limit, 
+            increment, arrayUnion 
+        } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyBv0FbPYc5uWEoMi0kPwQN2NoWXIklVX8o",
+            authDomain: "ethiowin-arena.firebaseapp.com",
+            projectId: "ethiowin-arena",
+            storageBucket: "ethiowin-arena.firebasestorage.app",
+            messagingSenderId: "471489291468",
+            appId: "1:471489291468:web:a96e1bf0beb5643da6ce69",
+            measurementId: "G-6EDWKSKCZH"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
         let currentUser = null;
+        let unsubscribeUserListener = null;
+        let pendingRegData = null;
+        let pendingForgotData = null;
+        let confirmationResultObj = null;
+
         let gameInterval = null;
         let isGameActive = false;
         let drawnNumbersHistory = [];
         const MAX_DRAWS_PER_ROUND = 30;
+
+        function setLoading(state, message = "Connecting to Firebase...") {
+            const el = document.getElementById('loadingOverlay');
+            const msgEl = document.getElementById('loadingText');
+            if (msgEl) msgEl.innerText = message;
+            if (state) el.classList.remove('hidden');
+            else el.classList.add('hidden');
+        }
+
+        function normalizeEthPhone(rawPhone) {
+            let cleaned = rawPhone.replace(/\s+/g, '').trim();
+            if (cleaned.startsWith('+251') && cleaned.length === 13) return cleaned;
+            if (cleaned.startsWith('251') && cleaned.length === 12) return '+' + cleaned;
+            if (cleaned.startsWith('09') && cleaned.length === 10) return '+251' + cleaned.slice(1);
+            if (cleaned.startsWith('07') && cleaned.length === 10) return '+251' + cleaned.slice(1);
+            if (cleaned.startsWith('9') && cleaned.length === 9) return '+251' + cleaned;
+            if (cleaned.startsWith('7') && cleaned.length === 9) return '+251' + cleaned;
+            return cleaned;
+        }
+
+        function ensureRecaptchaVerifier() {
+            if (!window.recaptchaVerifier) {
+                window.recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
+                    size: 'invisible',
+                    callback: () => {},
+                    'expired-callback': () => {
+                        alert('⚠️ reCAPTCHA expired. Please try sending the code again.');
+                    }
+                });
+            }
+            return window.recaptchaVerifier;
+        }
 
         function playBeepSound(type = 'success') {
             try {
@@ -289,242 +386,464 @@
             } catch(e) {}
         }
 
-        try {
-            const savedUser = localStorage.getItem('activePlayer');
-            if(savedUser && savedUser !== "undefined" && savedUser !== "null") {
-                currentUser = JSON.parse(savedUser);
-                if(currentUser && currentUser.phone) {
-                    showMainPortal();
+        function startUserRealtimeSync(phoneKey) {
+            if (unsubscribeUserListener) unsubscribeUserListener();
+            const userRef = doc(db, "users", phoneKey);
+            unsubscribeUserListener = onSnapshot(userRef, (docSnap) => {
+                if (docSnap.exists()) {
+                    currentUser = docSnap.data();
+                    updateBalanceUI();
                 }
-            }
-        } catch(e) {
-            localStorage.removeItem('activePlayer');
+            });
         }
 
-        window.onload = function() {
+        window.addEventListener('DOMContentLoaded', async () => {
             const urlParams = new URLSearchParams(window.location.search);
             const refUser = urlParams.get('ref');
             if(refUser && document.getElementById('regRef')) {
                 document.getElementById('regRef').value = refUser;
                 switchAuthTab('register');
             }
-        };
 
-        loadAdminAccountsInfo();
+            loadAdminAccountsInfo();
 
-        function switchAuthTab(tab) {
+            const savedPhone = sessionStorage.getItem('loggedInUserPhone');
+            if (savedPhone) {
+                setLoading(true, "Restoring session...");
+                try {
+                    const userSnap = await getDoc(doc(db, "users", savedPhone));
+                    if (userSnap.exists()) {
+                        currentUser = userSnap.data();
+                        showMainPortal();
+                        startUserRealtimeSync(savedPhone);
+                    } else {
+                        sessionStorage.removeItem('loggedInUserPhone');
+                    }
+                } catch (err) {
+                    console.error("Session restore error:", err);
+                } finally {
+                    setLoading(false);
+                }
+            }
+        });
+
+        window.switchAuthTab = function(tab) {
             document.getElementById('loginForm').classList.add('hidden');
             document.getElementById('registerForm').classList.add('hidden');
             document.getElementById('forgotForm').classList.add('hidden');
 
             if(tab === 'login') document.getElementById('loginForm').classList.remove('hidden');
-            if(tab === 'register') document.getElementById('registerForm').classList.remove('hidden');
-            if(tab === 'forgot') document.getElementById('forgotForm').classList.remove('hidden');
-        }
+            if(tab === 'register') {
+                resetRegisterOtpFlow();
+                document.getElementById('registerForm').classList.remove('hidden');
+            }
+            if(tab === 'forgot') {
+                resetForgotOtpFlow();
+                document.getElementById('forgotForm').classList.remove('hidden');
+            }
+        };
 
-        function handleRegister() {
+        window.resetRegisterOtpFlow = function() {
+            pendingRegData = null;
+            confirmationResultObj = null;
+            document.getElementById('regStep1Fields').classList.remove('hidden');
+            document.getElementById('regStep2OtpBox').classList.add('hidden');
+            document.getElementById('regOtpInput').value = '';
+        };
+
+        window.resetForgotOtpFlow = function() {
+            pendingForgotData = null;
+            confirmationResultObj = null;
+            document.getElementById('forgotStep1Fields').classList.remove('hidden');
+            document.getElementById('forgotStep2OtpBox').classList.add('hidden');
+            document.getElementById('forgotOtpInput').value = '';
+        };
+
+        window.sendRegisterOTP = async function() {
             const name = document.getElementById('regName').value.trim();
             const username = document.getElementById('regUsername').value.trim();
-            const phone = document.getElementById('regPhone').value.trim();
+            const rawPhone = document.getElementById('regPhone').value.trim();
             const pass = document.getElementById('regPass').value.trim();
             const refUser = document.getElementById('regRef').value.trim();
 
-            if(!name || !username || !phone || !pass) { alert('⚠️ Please fill in all fields!'); return; }
-
-            let users = JSON.parse(localStorage.getItem('allUsers') || '[]');
-            if(users.some(u => u.phone === phone || u.username.toLowerCase() === username.toLowerCase())) { 
-                alert('❌ Username or Phone number already registered!'); 
-                return; 
+            if(!name || !username || !rawPhone || !pass) {
+                alert('⚠️ Please fill in all required fields!');
+                return;
             }
 
-            const newUser = {
-                name: name,
-                username: username,
-                phone: phone,
-                pass: pass,
-                balance: 10.00,
-                score: 0,
-                history: ['Registered with 10 ETB welcome bonus'],
-                referredBy: refUser || ''
-            };
+            const e164Phone = normalizeEthPhone(rawPhone);
+            if(!e164Phone.startsWith('+') || e164Phone.length < 10) {
+                alert('⚠️ Enter a valid phone number (e.g. 0912345678 or +251912345678)');
+                return;
+            }
 
-            if(refUser) {
-                let referrer = users.find(u => u.username.toLowerCase() === refUser.toLowerCase());
-                if(referrer) {
-                    referrer.balance += 10.00;
-                    referrer.history = referrer.history || [];
-                    referrer.history.unshift(`Earned 10 ETB referral bonus from @${username}`);
+            setLoading(true, "Checking account & sending SMS OTP...");
+            try {
+                const phoneSnap1 = await getDoc(doc(db, "users", e164Phone));
+                const phoneSnap2 = await getDoc(doc(db, "users", rawPhone));
+                if (phoneSnap1.exists() || phoneSnap2.exists()) {
+                    alert('❌ Phone number already registered!');
+                    setLoading(false);
+                    return;
                 }
+
+                const usernameQuery = query(collection(db, "users"), where("usernameLower", "==", username.toLowerCase()));
+                const usernameSnap = await getDocs(usernameQuery);
+                if (!usernameSnap.empty) {
+                    alert('❌ Username already taken!');
+                    setLoading(false);
+                    return;
+                }
+
+                const verifier = ensureRecaptchaVerifier();
+                confirmationResultObj = await signInWithPhoneNumber(auth, e164Phone, verifier);
+
+                pendingRegData = {
+                    name,
+                    username,
+                    usernameLower: username.toLowerCase(),
+                    phone: e164Phone,
+                    rawPhone,
+                    pass,
+                    refUser
+                };
+
+                document.getElementById('regStep1Fields').classList.add('hidden');
+                document.getElementById('regStep2OtpBox').classList.remove('hidden');
+                document.getElementById('regOtpTargetText').innerText = `Verification code sent to ${e164Phone}`;
+                alert(`📲 Verification SMS sent to ${e164Phone}. Enter the 6-digit code.`);
+            } catch (error) {
+                console.error("Send OTP error:", error);
+                alert('❌ Failed to send OTP: ' + error.message);
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        window.verifyRegisterOTPAndCreateAccount = async function() {
+            const code = document.getElementById('regOtpInput').value.trim();
+            if(!code || code.length < 4) {
+                alert('⚠️ Please enter the 6-digit verification code!');
+                return;
+            }
+            if(!confirmationResultObj || !pendingRegData) {
+                alert('⚠️ Session expired. Please request a new code.');
+                resetRegisterOtpFlow();
+                return;
             }
 
-            users.push(newUser);
-            localStorage.setItem('allUsers', JSON.stringify(users));
-            localStorage.setItem('activePlayer', JSON.stringify(newUser));
-            currentUser = newUser;
-            
-            playBeepSound('success');
-            updateBalanceUI();
-            alert('🎉 Registration successful! 10 Br welcome bonus added.');
-            showMainPortal();
-        }
+            setLoading(true, "Verifying OTP code...");
+            try {
+                await confirmationResultObj.confirm(code);
 
-        function handleLogin() {
+                const nowStr = new Date().toLocaleString();
+                const newUser = {
+                    name: pendingRegData.name,
+                    username: pendingRegData.username,
+                    usernameLower: pendingRegData.usernameLower,
+                    phone: pendingRegData.phone,
+                    pass: pendingRegData.pass,
+                    phoneVerified: true,
+                    balance: 10.00,
+                    score: 0,
+                    history: [`[${nowStr}] Verified phone & registered with 10 ETB welcome bonus`],
+                    referredBy: pendingRegData.refUser || '',
+                    createdAt: Date.now()
+                };
+
+                if(pendingRegData.refUser) {
+                    const refQuery = query(collection(db, "users"), where("usernameLower", "==", pendingRegData.refUser.toLowerCase()));
+                    const refSnap = await getDocs(refQuery);
+                    if (!refSnap.empty) {
+                        const referrerDoc = refSnap.docs[0];
+                        await updateDoc(referrerDoc.ref, {
+                            balance: increment(10.00),
+                            history: arrayUnion(`[${nowStr}] Earned 10 ETB referral bonus from @${pendingRegData.username}`)
+                        });
+                    }
+                }
+
+                await setDoc(doc(db, "users", pendingRegData.phone), newUser);
+                currentUser = newUser;
+                sessionStorage.setItem('loggedInUserPhone', pendingRegData.phone);
+                startUserRealtimeSync(pendingRegData.phone);
+
+                playBeepSound('success');
+                alert('🎉 Phone verified & account created! 10 Br welcome bonus added.');
+                resetRegisterOtpFlow();
+                showMainPortal();
+            } catch (error) {
+                console.error("OTP confirm error:", error);
+                alert('❌ Invalid or expired OTP code! Please try again.');
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        window.handleLogin = async function() {
             const identifier = document.getElementById('loginUser').value.trim();
             const pass = document.getElementById('loginPass').value.trim();
 
             if(!identifier || !pass) { alert('⚠️ Enter Username/Phone and Password!'); return; }
 
-            let users = JSON.parse(localStorage.getItem('allUsers') || '[]');
-            let found = users.find(u => 
-                ((u.username && u.username.toLowerCase() === identifier.toLowerCase()) || u.phone === identifier) && 
-                u.pass === pass
-            );
+            setLoading(true, "Logging in...");
+            try {
+                let foundUser = null;
+                const normalizedPhone = normalizeEthPhone(identifier);
 
-            if(!found) { alert('❌ Invalid Username/Phone or Password!'); return; }
+                const snapNorm = await getDoc(doc(db, "users", normalizedPhone));
+                if (snapNorm.exists()) {
+                    foundUser = snapNorm.data();
+                } else {
+                    const snapRaw = await getDoc(doc(db, "users", identifier));
+                    if (snapRaw.exists()) {
+                        foundUser = snapRaw.data();
+                    } else {
+                        const uQuery = query(collection(db, "users"), where("usernameLower", "==", identifier.toLowerCase()));
+                        const uSnap = await getDocs(uQuery);
+                        if (!uSnap.empty) {
+                            foundUser = uSnap.docs[0].data();
+                        }
+                    }
+                }
 
-            localStorage.setItem('activePlayer', JSON.stringify(found));
-            currentUser = found;
-            playBeepSound('success');
-            updateBalanceUI();
-            showMainPortal();
-        }
+                if (!foundUser || foundUser.pass !== pass) {
+                    alert('❌ Invalid Username/Phone or Password!');
+                    setLoading(false);
+                    return;
+                }
 
-        function handlePasswordReset() {
-            const phone = document.getElementById('forgotPhone').value.trim();
+                currentUser = foundUser;
+                sessionStorage.setItem('loggedInUserPhone', foundUser.phone);
+                startUserRealtimeSync(foundUser.phone);
+
+                playBeepSound('success');
+                showMainPortal();
+            } catch (error) {
+                console.error("Login error:", error);
+                alert('❌ Login Error: ' + error.message);
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        window.sendForgotPasswordOTP = async function() {
+            const rawPhone = document.getElementById('forgotPhone').value.trim();
             const newPass = document.getElementById('newPass').value.trim();
 
-            if(!phone || !newPass) { alert('⚠️ Enter phone number and new password!'); return; }
+            if(!rawPhone || !newPass) {
+                alert('⚠️ Enter registered phone number and new password!');
+                return;
+            }
 
-            let users = JSON.parse(localStorage.getItem('allUsers') || '[]');
-            let user = users.find(u => u.phone === phone);
+            const e164Phone = normalizeEthPhone(rawPhone);
+            setLoading(true, "Checking phone & sending reset OTP...");
+            try {
+                let targetDocId = null;
+                const snap1 = await getDoc(doc(db, "users", e164Phone));
+                if (snap1.exists()) {
+                    targetDocId = e164Phone;
+                } else {
+                    const snap2 = await getDoc(doc(db, "users", rawPhone));
+                    if (snap2.exists()) {
+                        targetDocId = rawPhone;
+                    }
+                }
 
-            if(!user) { alert('❌ Phone number not registered!'); return; }
+                if (!targetDocId) {
+                    alert('❌ Phone number not registered!');
+                    setLoading(false);
+                    return;
+                }
 
-            user.pass = newPass;
-            localStorage.setItem('allUsers', JSON.stringify(users));
-            alert('✅ Password successfully updated! Please login.');
-            switchAuthTab('login');
-        }
+                const verifier = ensureRecaptchaVerifier();
+                confirmationResultObj = await signInWithPhoneNumber(auth, e164Phone, verifier);
 
-        function updatePlayerPassword() {
+                pendingForgotData = {
+                    docId: targetDocId,
+                    e164Phone,
+                    newPass
+                };
+
+                document.getElementById('forgotStep1Fields').classList.add('hidden');
+                document.getElementById('forgotStep2OtpBox').classList.remove('hidden');
+                document.getElementById('forgotOtpTargetText').innerText = `Reset OTP sent to ${e164Phone}`;
+                alert(`📲 Reset OTP sent to ${e164Phone}.`);
+            } catch (error) {
+                console.error("Forgot OTP error:", error);
+                alert('❌ Failed to send OTP: ' + error.message);
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        window.verifyForgotOTPAndResetPassword = async function() {
+            const code = document.getElementById('forgotOtpInput').value.trim();
+            if(!code || code.length < 4) {
+                alert('⚠️ Enter the 6-digit OTP code!');
+                return;
+            }
+            if(!confirmationResultObj || !pendingForgotData) {
+                alert('⚠️ Session expired. Please request a new code.');
+                resetForgotOtpFlow();
+                return;
+            }
+
+            setLoading(true, "Verifying code & updating password...");
+            try {
+                await confirmationResultObj.confirm(code);
+
+                await updateDoc(doc(db, "users", pendingForgotData.docId), {
+                    pass: pendingForgotData.newPass,
+                    phoneVerified: true,
+                    history: arrayUnion(`[${new Date().toLocaleString()}] Password reset verified via SMS OTP`)
+                });
+
+                alert('✅ Phone verified & password successfully updated! Please login.');
+                resetForgotOtpFlow();
+                switchAuthTab('login');
+            } catch (error) {
+                console.error("Forgot OTP confirm error:", error);
+                alert('❌ Invalid or expired OTP code!');
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        window.updatePlayerPassword = async function() {
             const currentPass = document.getElementById('currentPassInput').value.trim();
             const newPass = document.getElementById('newPassInput').value.trim();
 
             if(!currentPass || !newPass) { alert('⚠️ Enter current and new passwords!'); return; }
             if(currentUser.pass !== currentPass) { alert('❌ Current password is incorrect!'); return; }
 
-            currentUser.pass = newPass;
-            currentUser.history = currentUser.history || [];
-            currentUser.history.unshift('Updated account password');
-            updateUserStorage();
+            setLoading(true, "Updating password...");
+            try {
+                await updateDoc(doc(db, "users", currentUser.phone), {
+                    pass: newPass,
+                    history: arrayUnion(`[${new Date().toLocaleString()}] Updated account password`)
+                });
 
-            document.getElementById('currentPassInput').value = '';
-            document.getElementById('newPassInput').value = '';
-            alert('✅ Password successfully updated!');
-        }
+                document.getElementById('currentPassInput').value = '';
+                document.getElementById('newPassInput').value = '';
+                alert('✅ Password successfully updated!');
+            } catch (error) {
+                alert('❌ Error: ' + error.message);
+            } finally {
+                setLoading(false);
+            }
+        };
 
-        function handleLogout() {
-            localStorage.removeItem('activePlayer');
+        window.handleLogout = async function() {
+            if (unsubscribeUserListener) unsubscribeUserListener();
+            sessionStorage.removeItem('loggedInUserPhone');
             currentUser = null;
+            pendingRegData = null;
+            pendingForgotData = null;
+            confirmationResultObj = null;
             stopGameLoop();
+            try {
+                await signOut(auth);
+            } catch (e) {}
             document.getElementById('mainPortal').classList.add('hidden');
             document.getElementById('authContainer').classList.remove('hidden');
             switchAuthTab('login');
-        }
+        };
 
         function showMainPortal() {
             document.getElementById('authContainer').classList.add('hidden');
             document.getElementById('mainPortal').classList.remove('hidden');
-            document.getElementById('welcomeUserText').innerText = `Hi, ${currentUser.name} (@${currentUser.username || 'user'})`;
+            const verifiedBadge = currentUser.phoneVerified ? ' ✓' : '';
+            document.getElementById('welcomeUserText').innerText = `Hi, ${currentUser.name} (@${currentUser.username || 'user'})${verifiedBadge}`;
             
             const refLink = `${window.location.origin}${window.location.pathname}?ref=${currentUser.username}`;
             document.getElementById('referralLinkInput').value = refLink;
 
             updateBalanceUI();
             updateLeaderboard();
-            updateActivityHistory();
         }
 
-        function copyReferralLink() {
+        window.copyReferralLink = function() {
             const input = document.getElementById('referralLinkInput');
             input.select();
             navigator.clipboard.writeText(input.value);
             alert('📋 Referral link copied to clipboard!');
-        }
+        };
 
         function updateBalanceUI() {
             if(currentUser && document.getElementById('playerBalance')) {
                 document.getElementById('playerBalance').innerText = (currentUser.balance || 0).toFixed(2);
             }
-            updateLeaderboard();
             updateActivityHistory();
         }
 
-        function refreshPlayerBalance() {
-            let users = JSON.parse(localStorage.getItem('allUsers') || '[]');
-            let latest = users.find(u => u.phone === currentUser.phone);
-            if(latest) {
-                currentUser = latest;
-                localStorage.setItem('activePlayer', JSON.stringify(currentUser));
-                updateBalanceUI();
-                alert('Balance synced!');
-            }
-        }
-
-        function updateLeaderboard() {
-            let users = JSON.parse(localStorage.getItem('allUsers') || '[]');
-            users.sort((a, b) => (b.score || 0) - (a.score || 0));
-            
+        async function updateLeaderboard() {
             const listEl = document.getElementById('leaderboardList');
             if(!listEl) return;
-            
-            listEl.innerHTML = '';
-            if(users.length === 0) {
-                listEl.innerHTML = '<div class="text-slate-400 text-center py-2">No players yet.</div>';
-                return;
-            }
 
-            users.slice(0, 5).forEach((u, index) => {
-                let badgeColor = index === 0 ? 'text-amber-500 font-extrabold' : index === 1 ? 'text-slate-400 font-bold' : 'text-amber-700 font-bold';
-                listEl.innerHTML += `
-                    <div class="flex justify-between items-center py-1.5">
-                        <div class="flex items-center gap-2">
-                            <span class="${badgeColor}">#${index + 1}</span>
-                            <span class="font-semibold text-slate-800">@${u.username || u.name}</span>
+            try {
+                const topQuery = query(collection(db, "users"), orderBy("score", "desc"), limit(5));
+                const snap = await getDocs(topQuery);
+                
+                listEl.innerHTML = '';
+                if(snap.empty) {
+                    listEl.innerHTML = '<div class="text-slate-400 text-center py-2">No players yet.</div>';
+                    return;
+                }
+
+                let index = 0;
+                snap.forEach((docSnap) => {
+                    const u = docSnap.data();
+                    let badgeColor = index === 0 ? 'text-amber-500 font-extrabold' : index === 1 ? 'text-slate-400 font-bold' : 'text-amber-700 font-bold';
+                    listEl.innerHTML += `
+                        <div class="flex justify-between items-center py-1.5">
+                            <div class="flex items-center gap-2">
+                                <span class="${badgeColor}">#${index + 1}</span>
+                                <span class="font-semibold text-slate-800">@${u.username || u.name}</span>
+                            </div>
+                            <span class="font-bold text-indigo-600">${u.score || 0} Pts</span>
                         </div>
-                        <span class="font-bold text-indigo-600">${u.score || 0} Pts</span>
-                    </div>
-                `;
-            });
+                    `;
+                    index++;
+                });
+            } catch (e) {
+                console.error("Leaderboard error:", e);
+            }
         }
 
         function updateActivityHistory() {
             const historyList = document.getElementById('activityHistoryList');
-            if(!historyList || !currentUser.history) return;
+            if(!historyList || !currentUser || !currentUser.history) return;
 
             historyList.innerHTML = '';
-            currentUser.history.forEach(item => {
+            const reversedHistory = [...currentUser.history].reverse();
+            reversedHistory.forEach(item => {
                 historyList.innerHTML += `<div class="text-slate-600 py-1">• ${item}</div>`;
             });
         }
 
-        function loadAdminAccountsInfo() {
-            let info = JSON.parse(localStorage.getItem('adminAccounts') || JSON.stringify({
-                telePhone: '0989841258', teleName: 'Suleiman', cbeAcc: '1000659386872', cbeName: 'Amir Suleiman'
-            }));
+        async function loadAdminAccountsInfo() {
             const disp = document.getElementById('adminAccountsDisplay');
-            if(disp) {
-                disp.innerHTML = `
-                    <div>📱 <strong>Telebirr:</strong> ${info.telePhone} (${info.teleName})</div>
-                    <div>🏦 <strong>CBE:</strong> ${info.cbeAcc} (${info.cbeName})</div>
-                `;
-            }
+            if(!disp) return;
+
+            let info = { telePhone: '0989841258', teleName: 'Suleiman', cbeAcc: '1000659386872', cbeName: 'Amir Suleiman' };
+            try {
+                const settingsSnap = await getDoc(doc(db, "settings", "adminAccounts"));
+                if (settingsSnap.exists()) {
+                    info = settingsSnap.data();
+                }
+            } catch (e) {}
+
+            disp.innerHTML = `
+                <div>📱 <strong>Telebirr:</strong> ${info.telePhone} (${info.teleName})</div>
+                <div>🏦 <strong>CBE:</strong> ${info.cbeAcc} (${info.cbeName})</div>
+            `;
         }
 
-        function openModal(id) { document.getElementById(id).classList.add('flex'); document.getElementById(id).classList.remove('hidden'); }
-        function closeModal(id) { document.getElementById(id).classList.remove('flex'); document.getElementById(id).classList.add('hidden'); }
+        window.openModal = function(id) { document.getElementById(id).classList.add('flex'); document.getElementById(id).classList.remove('hidden'); };
+        window.closeModal = function(id) { document.getElementById(id).classList.remove('flex'); document.getElementById(id).classList.add('hidden'); };
 
-        function submitDeposit() {
+        window.submitDeposit = async function() {
             const tx = document.getElementById('txIdInput').value.trim();
             const amt = parseFloat(document.getElementById('depositAmountInput').value);
             const method = document.getElementById('paymentMethod').value;
@@ -532,64 +851,72 @@
             if(isNaN(amt) || amt < 50) { alert('⚠️ Minimum deposit is 50 ETB!'); return; }
             if(!tx) { alert('Enter Transaction ID.'); return; }
 
-            const depositData = {
-                user: `${currentUser.name} (@${currentUser.username || 'user'}) - ${currentUser.phone}`,
-                phone: currentUser.phone,
-                method: method,
-                amount: amt,
-                txId: tx,
-                time: new Date().toLocaleTimeString()
-            };
+            setLoading(true, "Submitting deposit...");
+            try {
+                const nowStr = new Date().toLocaleString();
+                await addDoc(collection(db, "pendingDeposits"), {
+                    user: `${currentUser.name} (@${currentUser.username || 'user'}) - ${currentUser.phone}`,
+                    phone: currentUser.phone,
+                    method: method,
+                    amount: amt,
+                    txId: tx,
+                    status: 'pending',
+                    time: nowStr,
+                    createdAt: Date.now()
+                });
 
-            let pending = JSON.parse(localStorage.getItem('pendingDeposits') || '[]');
-            pending.unshift({ ...depositData, id: Date.now() });
-            localStorage.setItem('pendingDeposits', JSON.stringify(pending));
+                await updateDoc(doc(db, "users", currentUser.phone), {
+                    history: arrayUnion(`[${nowStr}] Requested deposit of ${amt} ETB via ${method} (TX: ${tx})`)
+                });
 
-            currentUser.history = currentUser.history || [];
-            currentUser.history.unshift(`Requested deposit of ${amt} ETB via ${method}`);
-            updateUserStorage();
+                document.getElementById('txIdInput').value = '';
+                document.getElementById('depositAmountInput').value = '';
+                alert('✅ Deposit request saved to Firestore for admin review!');
+                closeModal('depositModal');
+            } catch (error) {
+                alert('❌ Error submitting deposit: ' + error.message);
+            } finally {
+                setLoading(false);
+            }
+        };
 
-            alert('✅ Deposit request sent for admin review!');
-            closeModal('depositModal');
-        }
-
-        function submitWithdraw() {
+        window.submitWithdraw = async function() {
             const amtParsed = parseFloat(document.getElementById('withdrawAmount').value);
             const acc = document.getElementById('withdrawAccount').value.trim();
             const method = document.getElementById('withdrawMethod').value;
 
             if(isNaN(amtParsed) || amtParsed <= 0 || !acc) { alert('Enter valid amount and account'); return; }
             if(amtParsed > currentUser.balance) { alert('Insufficient balance'); return; }
-            
-            currentUser.balance -= amtParsed;
-            currentUser.history = currentUser.history || [];
-            currentUser.history.unshift(`Withdrew ${amtParsed} ETB to ${method}`);
-            updateUserStorage();
 
-            const withdrawData = {
-                user: `${currentUser.name} (@${currentUser.username || 'user'}) - ${currentUser.phone}`,
-                phone: currentUser.phone,
-                method: method,
-                amount: amtParsed,
-                account: acc,
-                time: new Date().toLocaleTimeString()
-            };
+            setLoading(true, "Submitting withdrawal...");
+            try {
+                const nowStr = new Date().toLocaleString();
+                await updateDoc(doc(db, "users", currentUser.phone), {
+                    balance: increment(-amtParsed),
+                    history: arrayUnion(`[${nowStr}] Withdrew ${amtParsed} ETB to ${method} (${acc})`)
+                });
 
-            let pendingWithdrawals = JSON.parse(localStorage.getItem('pendingWithdrawals') || '[]');
-            pendingWithdrawals.unshift({ ...withdrawData, id: Date.now() });
-            localStorage.setItem('pendingWithdrawals', JSON.stringify(pendingWithdrawals));
+                await addDoc(collection(db, "pendingWithdrawals"), {
+                    user: `${currentUser.name} (@${currentUser.username || 'user'}) - ${currentUser.phone}`,
+                    phone: currentUser.phone,
+                    method: method,
+                    amount: amtParsed,
+                    account: acc,
+                    status: 'pending',
+                    time: nowStr,
+                    createdAt: Date.now()
+                });
 
-            closeModal('withdrawModal');
-            alert('📤 Withdrawal request submitted successfully!');
-        }
-
-        function updateUserStorage() {
-            localStorage.setItem('activePlayer', JSON.stringify(currentUser));
-            let users = JSON.parse(localStorage.getItem('allUsers') || '[]');
-            users = users.map(u => u.phone === currentUser.phone ? currentUser : u);
-            localStorage.setItem('allUsers', JSON.stringify(users));
-            updateBalanceUI();
-        }
+                document.getElementById('withdrawAmount').value = '';
+                document.getElementById('withdrawAccount').value = '';
+                closeModal('withdrawModal');
+                alert('📤 Withdrawal request submitted to Firestore!');
+            } catch (error) {
+                alert('❌ Error submitting withdrawal: ' + error.message);
+            } finally {
+                setLoading(false);
+            }
+        };
 
         // --- FIXED BINGO GAME LOGIC ---
         let activeBingoFee = 0;
@@ -604,12 +931,12 @@
             isGameActive = false;
         }
 
-        function startCustomBingo() {
+        window.startCustomBingo = function() {
             const fee = parseFloat(document.getElementById('customBingoFee').value);
             if(isNaN(fee) || fee < 2) { alert('⚠️ Minimum entry fee is 2 ETB!'); return; }
             if(currentUser.balance < fee) { alert('Insufficient balance!'); return; }
 
-            stopGameLoop(); // Ensure no previous round is running
+            stopGameLoop();
 
             activeBingoFee = fee;
             activeBingoPrize = fee * 15 * 0.65;
@@ -625,14 +952,14 @@
             for(let i = 1; i <= 50; i++) {
                 grid.innerHTML += `<button id="pickNum${i}" onclick="toggleUserBingoNum(${i})" class="p-1.5 bg-white text-slate-900 font-bold rounded-lg text-xs shadow transition-colors">${i}</button>`;
             }
-        }
+        };
 
-        function cancelBingoSetup() {
+        window.cancelBingoSetup = function() {
             document.getElementById('bingoSetupBox').classList.add('hidden');
             document.getElementById('roomEntryCard').classList.remove('hidden');
-        }
+        };
 
-        function toggleUserBingoNum(num) {
+        window.toggleUserBingoNum = function(num) {
             let btn = document.getElementById(`pickNum${num}`);
             if(userSelectedBingoNumbers.includes(num)) {
                 userSelectedBingoNumbers = userSelectedBingoNumbers.filter(n => n !== num);
@@ -645,9 +972,9 @@
                 btn.classList.add('bg-indigo-600', 'text-white');
             }
             document.getElementById('selectedCount').innerText = userSelectedBingoNumbers.length;
-        }
+        };
 
-        function autoPickLuckyNumbers() {
+        window.autoPickLuckyNumbers = function() {
             userSelectedBingoNumbers = [];
             while(userSelectedBingoNumbers.length < 10) {
                 let r = Math.floor(Math.random() * 50) + 1;
@@ -667,18 +994,25 @@
                 }
             }
             document.getElementById('selectedCount').innerText = '10';
-        }
+        };
 
-        function launchLiveBingoGame() {
+        window.launchLiveBingoGame = async function() {
             if(userSelectedBingoNumbers.length < 10) { alert('Select all 10 numbers!'); return; }
-            
-            // Deduct fee and log history
-            currentUser.balance -= activeBingoFee;
-            currentUser.history = currentUser.history || [];
-            currentUser.history.unshift(`Joined Bingo room with ${activeBingoFee} ETB fee`);
-            updateUserStorage();
+            if(currentUser.balance < activeBingoFee) { alert('Insufficient balance!'); return; }
 
-            // Reset UI completely before starting draws
+            setLoading(true, "Entering game room...");
+            try {
+                await updateDoc(doc(db, "users", currentUser.phone), {
+                    balance: increment(-activeBingoFee),
+                    history: arrayUnion(`[${new Date().toLocaleString()}] Joined Bingo room with ${activeBingoFee} ETB fee`)
+                });
+            } catch (error) {
+                setLoading(false);
+                alert('❌ Could not start game: ' + error.message);
+                return;
+            }
+            setLoading(false);
+
             document.getElementById('bingoSetupBox').classList.add('hidden');
             document.getElementById('bingoGameBox').classList.remove('hidden');
             document.getElementById('drawnBingoNumber').innerText = '--';
@@ -686,16 +1020,14 @@
             document.getElementById('drawsLeftDisplay').innerText = MAX_DRAWS_PER_ROUND;
             document.getElementById('currentMatchCount').innerText = '0';
 
-            // Render clean un-marked player card
             const cardGrid = document.getElementById('playerChosenCardGrid');
             cardGrid.innerHTML = '';
             userSelectedBingoNumbers.forEach((num) => {
                 cardGrid.innerHTML += `<div id="cardNumBox${num}" data-matched="false" class="p-2.5 bg-white text-slate-900 font-bold rounded-xl text-xs shadow flex items-center justify-center transition-colors duration-300">${num}</div>`;
             });
 
-            // Start fresh round timer (draws 1 ball every 1.4 seconds)
             startFreshBingoDraws();
-        }
+        };
 
         function startFreshBingoDraws() {
             stopGameLoop();
@@ -713,7 +1045,6 @@
                     return;
                 }
 
-                // Pick ONE unique number from 1 to 50
                 let drawnNum;
                 do {
                     drawnNum = Math.floor(Math.random() * 50) + 1;
@@ -723,7 +1054,6 @@
                 const drawsLeft = MAX_DRAWS_PER_ROUND - drawnNumbersHistory.length;
                 document.getElementById('drawsLeftDisplay').innerText = drawsLeft;
 
-                // Smooth non-stuck ball animation
                 const numBox = document.getElementById('drawnBingoNumber');
                 numBox.innerText = drawnNum;
                 numBox.classList.add('ball-pop');
@@ -731,14 +1061,12 @@
                     if(numBox) numBox.classList.remove('ball-pop');
                 }, 250);
 
-                // Update recent balls strip (last 5 balls)
                 const strip = document.getElementById('recentBallsStrip');
                 const recent = drawnNumbersHistory.slice(-5).reverse();
                 strip.innerHTML = recent.map((n, idx) => 
                     `<span class="w-6 h-6 rounded-full text-[10px] font-bold flex items-center justify-center ${idx === 0 ? 'bg-amber-500 text-white' : 'bg-slate-200 text-slate-700'}">${n}</span>`
                 ).join('');
 
-                // ONLY mark the exact number that was just drawn!
                 if(userSelectedBingoNumbers.includes(drawnNum)) {
                     let box = document.getElementById(`cardNumBox${drawnNum}`);
                     if(box && box.getAttribute('data-matched') === 'false') {
@@ -749,11 +1077,10 @@
                     }
                 }
 
-                // Update live match count on the button
                 const currentMatches = getMatchedCount();
                 document.getElementById('currentMatchCount').innerText = currentMatches;
 
-            }, 1400); // 1.4 seconds per ball so player can clearly follow every single draw
+            }, 1400);
         }
 
         function getMatchedCount() {
@@ -767,20 +1094,30 @@
             return count;
         }
 
-        function checkBingoWin() {
+        window.checkBingoWin = async function() {
             const matchedCount = getMatchedCount();
 
             if(matchedCount >= 4) {
                 stopGameLoop();
-                currentUser.balance += activeBingoPrize;
-                currentUser.score = (currentUser.score || 0) + 20;
-                currentUser.history = currentUser.history || [];
-                currentUser.history.unshift(`Won ${activeBingoPrize.toFixed(2)} ETB in Bingo game!`);
+                setLoading(true, "Saving win to Firestore...");
+                try {
+                    await updateDoc(doc(db, "users", currentUser.phone), {
+                        balance: increment(activeBingoPrize),
+                        score: increment(20),
+                        history: arrayUnion(`[${new Date().toLocaleString()}] Won ${activeBingoPrize.toFixed(2)} ETB in Bingo game!`)
+                    });
 
-                let currentProfit = parseFloat(localStorage.getItem('ownerNetProfit') || '0');
-                localStorage.setItem('ownerNetProfit', (currentProfit + (activeBingoFee * 15 * 0.35)).toFixed(2));
+                    await setDoc(doc(db, "stats", "houseProfit"), {
+                        ownerNetProfit: increment(activeBingoFee * 15 * 0.35)
+                    }, { merge: true });
 
-                updateUserStorage();
+                    updateLeaderboard();
+                } catch (error) {
+                    console.error("Win update error:", error);
+                } finally {
+                    setLoading(false);
+                }
+
                 document.getElementById('bingoGameBox').classList.add('hidden');
                 document.getElementById('roomEntryCard').classList.remove('hidden');
                 playBeepSound('success');
@@ -790,7 +1127,7 @@
                 playBeepSound('error');
                 alert(`Matched: ${matchedCount}/10. You need at least 4 matched numbers to declare BINGO!`);
             }
-        }
+        };
     </script>
 </body>
 </html>
